@@ -2,9 +2,11 @@
 
 Play air guitar with nothing but a webcam. Pinch the air to make a string, then flick it to pluck it. Real-time hand tracking with MediaPipe, guitar sound with Web Audio.
 
+**[Play the live demo](https://profdayat.github.io/air-guitar-hand-tracking/)** (needs a webcam; the first load downloads about 22 MB)
+
 Everything runs in the browser. The camera video is processed on your own computer and is never sent anywhere.
 
-## Running it
+## Running it locally
 
 ```bash
 git clone https://github.com/profdayat/air-guitar-hand-tracking.git
