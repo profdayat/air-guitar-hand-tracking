@@ -43,6 +43,7 @@ async function sendFrame() {
   const t = performance.now();
   try {
     const frame = await createImageBitmap(video);
+    checkLight(frame, t);
     worker.postMessage({ type: 'frame', frame, t }, [frame]);
   } catch { busy = false; }
 }
@@ -55,7 +56,7 @@ function onWorker({ data }) {
   busy = false;
   stats.detectMs += 0.1 * (data.ms - stats.detectMs);
   // Dicerminkan supaya terasa seperti bercermin.
-  handle(engine.update(data.hands.map((h) => h.map((p) => ({ x: 1 - p.x, y: p.y / aspect }))), data.t));
+  handle(engine.update(data.hands.map((h) => h.map((p) => ({ x: mirror ? 1 - p.x : p.x, y: p.y / aspect }))), data.t));
   if (waiting) sendFrame();
 }
 
@@ -71,14 +72,62 @@ function startWorker() {
   });
 }
 
+// Sebagian HP mengirim gambar hitam pada setelan tertentu, jadi ada setelan cadangan yang lebih umum.
+const phone = matchMedia('(pointer: coarse)').matches;
+const CAMERA_TRIES = [
+  { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: phone ? 30 : 60 } },
+  { width: { ideal: 640 }, height: { ideal: 480 } },
+  {},
+];
+let attempt = 0, cameraId = null, mirror = true, light = null, blackSince = null, switching = false;
+
 async function startCamera() {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: false,
-    video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 60 }, facingMode: 'user' },
-  });
+  video.srcObject?.getTracks().forEach((t) => t.stop());
+  const which = cameraId ? { deviceId: { exact: cameraId } } : { facingMode: 'user' };
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...CAMERA_TRIES[attempt], ...which } });
   video.srcObject = stream;
   await video.play();
+  const set = stream.getVideoTracks()[0].getSettings();
+  cameraId = set.deviceId ?? cameraId;
+  mirror = set.facingMode !== 'environment';
+  blackSince = null; light = null;
   fitStage();
+}
+
+async function restartCamera() {
+  if (switching) return;
+  switching = true;
+  try { await startCamera(); $('notice').hidden = true; }
+  catch (e) { console.error(e); $('notice').textContent = explain(e); $('notice').hidden = false; }
+  switching = false;
+}
+
+async function nextCamera() {
+  const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+  if (!cams.length) return;
+  cameraId = cams[(cams.findIndex((d) => d.deviceId === cameraId) + 1) % cams.length].deviceId;
+  attempt = 0;
+  engine.clear(); guitar.mute();
+  await restartCamera();
+}
+
+// Ukur terang gambar yang dibaca pelacak: 0 berarti kamera benar-benar mengirim hitam.
+const probe = Object.assign(document.createElement('canvas'), { width: 16, height: 16 }).getContext('2d', { willReadFrequently: true });
+let probedAt = 0;
+function checkLight(frame, t) {
+  if (t - probedAt < 500) return;
+  probedAt = t;
+  probe.drawImage(frame, 0, 0, 16, 16);
+  const d = probe.getImageData(0, 0, 16, 16).data;
+  let max = 0;
+  for (let i = 0; i < d.length; i += 4) max = Math.max(max, d[i], d[i + 1], d[i + 2]);
+  light = Math.round(max / 2.55);
+  if (light > 4) { blackSince = null; $('notice').hidden = true; return; }
+  blackSince ??= t;
+  if (t - blackSince < 1500 || switching) return;
+  if (attempt < CAMERA_TRIES.length - 1) { attempt++; restartCamera(); return; }
+  $('notice').textContent = 'The camera is sending a black picture. Check that the lens is not covered and camera access is on in your phone settings, or tap Switch camera.';
+  $('notice').hidden = false;
 }
 
 // Ukuran video berubah saat HP diputar.
@@ -92,7 +141,7 @@ video.addEventListener('resize', fitStage);
 let last = performance.now(), frames = 0, tick = last;
 function loop(now) {
   view.resize(aspect);
-  view.draw(engine, performance.now(), Math.min(0.05, (now - last) / 1000));
+  view.draw(video, mirror, engine, performance.now(), Math.min(0.05, (now - last) / 1000));
   last = now; frames++;
   if (now - tick > 500) {
     const k = 1000 / (now - tick);
@@ -100,7 +149,7 @@ function loop(now) {
     stats.audioMs = guitar.latencyMs; stats.strings = engine.strings.length;
     frames = camCount = 0; tick = now;
     $('perf').textContent = `camera ${stats.camFps} fps · tracking ${stats.detectMs.toFixed(0)} ms (${stats.delegate}) · audio ${stats.audioMs.toFixed(0)} ms`;
-    $('count').textContent = `hands ${engine.hands.length} · points ${engine.hands.length * 21} · strings ${stats.strings}`;
+    $('count').textContent = `hands ${engine.hands.length} · points ${engine.hands.length * 21} · strings ${stats.strings} · ${video.videoWidth}×${video.videoHeight} · light ${light ?? '-'} · v5`;
   }
   requestAnimationFrame(loop);
 }
@@ -131,6 +180,7 @@ const clear = () => { engine.clear(); if (guitar.node) guitar.mute(); };
 const undo = () => { const s = engine.undo(); if (s) guitar.mute(s.id); };
 $('clear').onclick = clear;
 $('undo').onclick = undo;
+$('switch').onclick = () => { if (running) nextCamera(); };
 addEventListener('keydown', (e) => {
   if (e.key === 'c') clear();
   if (e.key === 'z') undo();

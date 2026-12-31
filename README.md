@@ -83,6 +83,7 @@ Edit the values in `CFG` in `js/engine.js`, then reload the page.
 ## Troubleshooting
 
 - **Camera permission denied:** click the camera icon in the address bar, allow access, and try again.
+- **Black picture:** check that the lens is not covered and camera access is on in your system settings, or press **Switch camera**. `light 0` in the info panel means the camera itself is sending black frames.
 - **Camera already in use:** close Zoom, Teams, or any other app using the camera.
 - **Hand detection problems on the GPU:** open <http://localhost:8765/?delegate=cpu>. This is usually slower.
 - **Port 8765 already in use:** on Linux or macOS, run `./run.sh 9000`. On Windows, change `$Port` in `server.ps1`.

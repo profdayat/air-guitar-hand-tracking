@@ -26,9 +26,13 @@ export class Renderer {
     if (this.sparks.length > 220) this.sparks.splice(0, this.sparks.length - 220);
   }
 
-  draw(engine, now, dt) {
+  draw(video, mirror, engine, now, dt) {
     const { g, cv } = this, W = cv.width, u = Math.max(W / 1280, 0.8);
-    g.clearRect(0, 0, W, cv.height);
+    // Video digambar di kanvas yang sama, supaya tidak bergantung pada penumpukan lapisan di HP.
+    g.save();
+    if (mirror) { g.translate(W, 0); g.scale(-1, 1); }
+    g.drawImage(video, 0, 0, W, cv.height);
+    g.restore();
     g.lineCap = 'round';
     for (const h of engine.hands) this.#hand(h, W, u);
     g.globalCompositeOperation = 'lighter';
