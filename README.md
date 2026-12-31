@@ -91,3 +91,7 @@ Edit the values in `CFG` in `js/engine.js`, then reload the page.
 
 - Hand tracking: [MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker) by Google, Apache 2.0 license (`vendor/LICENSE`, `vendor/NOTICE`).
 - Inspired by Yurii Kulyzhskyi's "playing strings in mid air" video. The app code here was written from scratch.
+
+## License
+
+[MIT](LICENSE) © 2026 profdayat. The MediaPipe files in `vendor/` and `models/` are by Google and stay under the Apache 2.0 license.
