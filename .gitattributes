@@ -5,3 +5,5 @@
 *.wasm binary
 *.task binary
 vendor/** -text
+*.gif binary
+*.mp4 binary
