@@ -40,8 +40,8 @@ Click **Start** and allow camera access. Don't open `index.html` directly, becau
 |---|---|
 | Move the end of a string | Pinch the end and hold still for a moment |
 | Delete one string | Bring its two ends together, then let go |
-| Remove the last string | Press `Z` |
-| Delete all strings | Press `C` |
+| Remove the last string | **Undo** button or `Z` |
+| Delete all strings | **Clear all** button or `C` |
 | Change the scale | **Scale** menu below the video |
 
 ## Getting the best response

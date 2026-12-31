@@ -78,9 +78,16 @@ async function startCamera() {
   });
   video.srcObject = stream;
   await video.play();
+  fitStage();
+}
+
+// Ukuran video berubah saat HP diputar.
+function fitStage() {
+  if (!video.videoWidth) return;
   aspect = video.videoWidth / video.videoHeight;
   stage.style.setProperty('--aspect', aspect);
 }
+video.addEventListener('resize', fitStage);
 
 let last = performance.now(), frames = 0, tick = last;
 function loop(now) {
@@ -121,8 +128,10 @@ $('start').onclick = async () => {
 
 $('scale').onchange = (e) => { engine.setScale(e.target.value); e.target.blur(); };
 const clear = () => { engine.clear(); if (guitar.node) guitar.mute(); };
+const undo = () => { const s = engine.undo(); if (s) guitar.mute(s.id); };
 $('clear').onclick = clear;
+$('undo').onclick = undo;
 addEventListener('keydown', (e) => {
   if (e.key === 'c') clear();
-  if (e.key === 'z') { const s = engine.undo(); if (s) guitar.mute(s.id); }
+  if (e.key === 'z') undo();
 });

@@ -5,7 +5,12 @@ const HUES = [265, 48, 320, 190, 140, 20];
 export const colorOf = (s, l = 72) => `hsl(${HUES[s.id % HUES.length]} 95% ${l}%)`;
 
 export class Renderer {
-  constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d', { desynchronized: true }); this.sparks = []; }
+  constructor(canvas) {
+    this.cv = canvas;
+    this.sparks = [];
+    // Jangan pakai desynchronized: di Android kanvasnya bisa jadi hitam dan menutupi video.
+    this.g = canvas.getContext('2d');
+  }
 
   resize(aspect) {
     const r = this.cv.getBoundingClientRect(), d = Math.min(devicePixelRatio, 1.5);
@@ -22,7 +27,7 @@ export class Renderer {
   }
 
   draw(engine, now, dt) {
-    const { g, cv } = this, W = cv.width, u = W / 1280;
+    const { g, cv } = this, W = cv.width, u = Math.max(W / 1280, 0.8);
     g.clearRect(0, 0, W, cv.height);
     g.lineCap = 'round';
     for (const h of engine.hands) this.#hand(h, W, u);
